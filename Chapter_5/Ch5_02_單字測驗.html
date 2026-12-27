@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch5 單字速戰測驗｜國中英文穩健學習（LJ_En）</title>
+<style>
+  :root {
+    --primary: #1e3a8a;
+    --primary-light: #dbeafe;
+    --accent: #0f766e;
+    --warn: #d97706;
+    --danger: #dc2626;
+    --success: #059669;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #475569;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  .hidden { display: none !important; }
+  body {
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    background: var(--bg);
+    background-attachment: fixed;
+    min-height: 100vh;
+    color: var(--text);
+    padding: 14px 12px 48px;
+    display: flex;
+    justify-content: center;
+    transition: background 0.25s ease;
+  }
+  body[data-hero="link"]  { --primary:#15803d; --primary-light:#dcfce7; --accent:#0f766e; --bg:linear-gradient(160deg,#ecfdf5 0%,#dcfce7 55%,#fef9c3 100%); }
+  body[data-hero="zelda"] { --primary:#6d28d9; --primary-light:#ede9fe; --accent:#b45309; --bg:linear-gradient(160deg,#f5f3ff 0%,#ede9fe 55%,#fef3c7 100%); }
+  body[data-hero="korok"] { --primary:#047857; --primary-light:#d1fae5; --accent:#d97706; --bg:linear-gradient(160deg,#f0fdf4 0%,#d1fae5 50%,#ffedd5 100%); }
+  body[data-hero="ganon"] { --primary:#991b1b; --primary-light:#fee2e2; --accent:#334155; --bg:linear-gradient(160deg,#f1f5f9 0%,#e2e8f0 55%,#fee2e2 100%); }
+  .container { width: 100%; max-width: 680px; }
+  .top-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap; }
+  .nav-btn {
+    text-decoration: none;
+    border: 1.5px solid var(--primary);
+    background: #fff;
+    color: var(--primary);
+    border-radius: 10px;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .hero-pill-top {
+    font-size: 0.82rem;
+    font-weight: 800;
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fcd34d;
+    border-radius: 999px;
+    padding: 4px 11px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 18px;
+    padding: 20px 18px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    margin-bottom: 14px;
+  }
+  h1 { font-size: 1.38rem; color: var(--primary); }
+  .sub { font-size: 0.86rem; color: var(--muted); margin-top: 4px; }
+  .cfg-label { font-size: 0.84rem; font-weight: 800; color: #334155; margin: 13px 0 6px; }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip {
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .chip.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .chip:disabled { opacity: 0.6; cursor: not-allowed; }
+  .custom-row { display: flex; gap: 6px; margin-top: 8px; }
+  .custom-row input {
+    flex: 1;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 9px;
+    padding: 7px 10px;
+    font-size: 0.86rem;
+    font-family: inherit;
+  }
+  .primary-btn {
+    width: 100%;
+    margin-top: 16px;
+    border: none;
+    background: var(--primary);
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: 800;
+    padding: 13px 16px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .primary-btn:hover { opacity: 0.94; }
+  .toggle-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 11px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #334155;
+  }
+  .toggle-row label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  /* Quiz Stage — Fixed Anti-Jump Layout */
+  .q-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: #334155;
+    margin-bottom: 8px;
+  }
+  .timer-track {
+    height: 10px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .timer-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #10b981, #f59e0b);
+    transform-origin: left center;
+  }
+  .timer-fill.danger { background: #ef4444; }
+  .key-tag {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #92400e;
+    background: #fef3c7;
+    border: 1px solid #fcd34d;
+    border-radius: 999px;
+    padding: 2px 10px;
+    display: inline-block;
+    margin-bottom: 6px;
+    visibility: hidden;
+  }
+  .key-tag.show { visibility: visible; }
+  .prompt-box {
+    min-height: 112px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+  .prompt-word { font-size: 2rem; font-weight: 800; color: #0f172a; line-height: 1.2; }
+  .prompt-word.zh { font-size: 1.55rem; }
+  .prompt-pos { font-size: 0.82rem; font-weight: 700; color: var(--primary); margin-top: 4px; min-height: 1.2em; }
+  .audio-row { display: flex; gap: 7px; margin-top: 8px; justify-content: center; }
+  .mini-btn {
+    border: 1.5px solid #cbd5e1;
+    background: #fff;
+    color: #0f172a;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .opts-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .opt-btn {
+    height: 64px;
+    border: 2px solid #cbd5e1;
+    background: #fff;
+    color: #0f172a;
+    border-radius: 12px;
+    padding: 0 14px;
+    font-size: 1.02rem;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    overflow: hidden;
+  }
+  .opt-btn:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-light); }
+  .opt-btn.correct { background: #d1fae5; border-color: #10b981; color: #065f46; }
+  .opt-btn.wrong { background: #fee2e2; border-color: #ef4444; color: #991b1b; }
+  .opt-letter {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 0.84rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .fb-bar {
+    margin-top: 10px;
+    height: 30px;
+    line-height: 30px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fb-bar.ok { color: #047857; }
+  .fb-bar.err { color: #b91c1c; }
+  /* Summary */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .stat {
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .stat-l { font-size: 0.76rem; color: #64748b; font-weight: 700; }
+  .stat-v { font-size: 1.25rem; font-weight: 800; color: var(--primary); margin-top: 2px; }
+  .wrong-list {
+    margin-top: 10px;
+    border: 1.5px solid #fecaca;
+    background: #fef2f2;
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .wrong-item {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.88rem;
+    padding: 5px 0;
+    border-bottom: 1px dashed #fca5a5;
+  }
+  .wrong-item:last-child { border-bottom: none; }
+  details.lb-fold {
+    margin-top: 12px;
+    border: 1.5px solid #e2e8f0;
+    background: #f8fafc;
+    border-radius: 12px;
+    padding: 8px 12px;
+  }
+  details.lb-fold summary {
+    cursor: pointer;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #475569;
+    user-select: none;
+  }
+  .lb-box {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed #cbd5e1;
+  }
+  .lb-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.84rem;
+    padding: 4px 0;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  .lb-row:last-child { border-bottom: none; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .btn-row .primary-btn { margin-top: 0; flex: 1; min-width: 140px; }
+  .sec-btn {
+    flex: 1;
+    min-width: 140px;
+    border: 2px solid var(--primary);
+    background: #fff;
+    color: var(--primary);
+    font-size: 0.96rem;
+    font-weight: 800;
+    padding: 11px 14px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .cloud-note { font-size: 0.78rem; color: #64748b; text-align: center; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="top-nav">
+    <a class="nav-btn" href="../dashboard.html">← 回儀表板</a>
+    <span class="hero-pill-top hidden" id="topHeroBadge"></span>
+  </div>
+
+  <!-- START -->
+  <div class="card" id="startView">
+    <h1>⚡ Ch5 單字速戰測驗（LJ_En）</h1>
+    <div class="sub">共 52 字｜動態換干擾項＋三模式出題，防止背答案位置！</div>
+
+    <div class="cfg-label">1. 選擇角色（點選可試聽專屬音效）</div>
+    <div class="chip-row" id="heroRow"></div>
+    <div class="custom-row" id="customHeroRow">
+      <input type="text" id="customHeroInput" placeholder="新增自訂角色（選填）" maxlength="12">
+      <button type="button" class="mini-btn" id="addHeroBtn">＋ 新增</button>
+    </div>
+
+    <div class="cfg-label">2. 出題模式（防背答案）</div>
+    <div class="chip-row" id="modeRow">
+      <button type="button" class="chip active" data-mode="en2zh">英 → 中</button>
+      <button type="button" class="chip" data-mode="zh2en">中 → 英</button>
+      <button type="button" class="chip" data-mode="listen">🔊 聽音選中</button>
+      <button type="button" class="chip" data-mode="mix">🎲 三模式混合</button>
+    </div>
+
+    <div class="cfg-label">3. 題數</div>
+    <div class="chip-row" id="countRow">
+      <button type="button" class="chip" data-count="10">10 題</button>
+      <button type="button" class="chip active" data-count="20">20 題</button>
+      <button type="button" class="chip" data-count="all">全部（52 字）</button>
+    </div>
+
+    <div class="cfg-label">4. 每題限時</div>
+    <div class="chip-row" id="timeRow">
+      <button type="button" class="chip active" data-time="5">5.0 秒（標準）</button>
+      <button type="button" class="chip" data-time="3">3.0 秒（極速）</button>
+      <button type="button" class="chip" data-time="0">不限時</button>
+    </div>
+
+    <div class="toggle-row">
+      <label><input type="checkbox" id="autoSpeakChk" checked> 自動發音（唸完才倒數）</label>
+      <label><input type="checkbox" id="sfxChk" checked> 角色音效</label>
+      <label><input type="checkbox" id="includeRecChk" checked> 含認識字彙</label>
+    </div>
+
+    <button type="button" class="primary-btn" id="startBtn">開始測驗</button>
+    <details class="lb-fold">
+      <summary>🏆 查看本機排行榜（預設收合）</summary>
+      <div class="lb-box" id="startLb"></div>
+    </details>
+  </div>
+
+  <!-- QUIZ -->
+  <div class="card hidden" id="quizView">
+    <div class="q-meta">
+      <span id="qCounter">第 1 / 20 題</span>
+      <span id="qModeBadge">英 → 中</span>
+      <span id="qTimerText">5.0s</span>
+    </div>
+    <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+
+    <div style="text-align:center;">
+      <span class="key-tag" id="keyTag">★ 焦點重點字</span>
+    </div>
+
+    <div class="prompt-box">
+      <div class="prompt-word" id="promptWord">arrive</div>
+      <div class="prompt-pos" id="promptPos">動</div>
+      <div class="audio-row">
+        <button type="button" class="mini-btn" id="replayBtn">🔊 重聽</button>
+        <button type="button" class="mini-btn" id="slowBtn">🐢 慢速 0.75×</button>
+      </div>
+    </div>
+
+    <div class="opts-grid" id="optsGrid"></div>
+    <div class="fb-bar" id="fbBar"></div>
+  </div>
+
+  <!-- RESULT -->
+  <div class="card hidden" id="resultView">
+    <h1 id="resTitle">🎉 測驗完成！</h1>
+    <div class="sub" id="resSub"></div>
+
+    <div class="stat-grid">
+      <div class="stat"><div class="stat-l">正確率</div><div class="stat-v" id="resPct">—</div></div>
+      <div class="stat"><div class="stat-l">平均反應</div><div class="stat-v" id="resAvg">—</div></div>
+      <div class="stat"><div class="stat-l">最快答對</div><div class="stat-v" id="resFast">—</div></div>
+    </div>
+
+    <div class="wrong-list hidden" id="wrongBox">
+      <div style="font-size:0.86rem; font-weight:800; color:#991b1b; margin-bottom:4px;">❌ 錯題／逾時清單</div>
+      <div id="wrongList"></div>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="sec-btn hidden" id="retryWrongBtn">🔁 重測錯題</button>
+      <button type="button" class="primary-btn" id="restartBtn">再戰一次</button>
+    </div>
+    <details class="lb-fold">
+      <summary>🏆 查看本機排行榜（預設收合）</summary>
+      <div class="lb-box" id="resLb"></div>
+    </details>
+    <div class="cloud-note" id="cloudNote"></div>
+  </div>
+</div>
+
+<script>
+const VOCAB = [{"word": "arrive", "pos": "動", "meaning": "抵達", "kk": "[əˋraɪv]", "group": "core", "collocation": "arrive in + 大地方（國家/城市）；arrive at + 小場所（車站/餐廳）", "feature": "不及物動詞，不能直接接名詞地點；但接 here、there、home 不加介系詞。同義：get to / reach + 地點。", "example_en": "We arrived in the USA at 7 a.m.", "example_zh": "我們在早上七點抵達美國。", "tip": "會考常考大 in 小 at，home 前面什麼都不加！", "cloze": {"prompt": "Katie arrived ___ Taipei at two and arrived ___ the hotel at four.", "options": ["in / at", "at / in", "to / at", "in / to"], "answer": "in / at", "explain": "Taipei 是大城市用 in；hotel 是小場所用 at。"}}, {"word": "planet", "pos": "名", "meaning": "行星", "kk": "[ˋplænɪt]", "group": "core", "collocation": "go around the sun（繞著太陽轉）", "feature": "可數名詞，複數 planets；Earth is a planet.", "example_en": "The planets go around the sun.", "example_zh": "行星們繞著太陽轉。", "tip": ""}, {"word": "line", "pos": "名", "meaning": "隊伍；線", "kk": "[laɪn]", "group": "core", "collocation": "stand/wait in line（排隊）；cut in line（插隊）；line up（動・排隊）", "feature": "可數名詞；當動詞可說 line up。", "example_en": "Joseph cut in line, so people behind him were very angry.", "example_zh": "約瑟夫插隊，所以他後面的人很生氣。", "tip": "「排隊」固定用 in line，不是 on line（on line 是線上）。", "cloze": {"prompt": "Please stand ___ line and wait for your turn.", "options": ["in", "on", "at", "by"], "answer": "in", "explain": "stand/wait in line 是固定片語「排隊」。"}}, {"word": "god", "pos": "名", "meaning": "神", "kk": "[gɑd]", "group": "core", "collocation": "pray to gods（向神祈禱）", "feature": "可數名詞（複數 gods）；專指基督教的神時大寫 God。", "example_en": "People prayed to different gods for help.", "example_zh": "人們向不同的神祈求幫助。", "tip": ""}, {"word": "outside", "pos": "介/副/名/形", "meaning": "在外面；外面（的）", "kk": "[͵aʊtˋsaɪd]", "group": "core", "collocation": "on the outside of + N（在…的外部）；outside the door（在門外）", "feature": "四種詞性：介系詞、地方副詞（不加介系詞）、名詞（常搭 of）、形容詞（放名詞前）。", "example_en": "There are many people standing outside the building.", "example_zh": "大樓外站了很多人。", "tip": "名詞片語「從外面看」是 From the outside。", "cloze": {"prompt": "He wrote his name on the ___ of the box.", "options": ["outside", "inside to", "out", "outward"], "answer": "outside", "explain": "on the outside of... 表「在…的外部」。"}}, {"word": "restroom", "pos": "名", "meaning": "洗手間", "kk": "[ˋrɛst͵rum]", "group": "core", "collocation": "go to the restroom（去洗手間）", "feature": "可數名詞，通常指公共場合的廁所；比較 bathroom（家裡浴室，美式亦可指公廁）。", "example_en": "I am going to the restroom and will be right back.", "example_zh": "我去一下洗手間，馬上回來。", "tip": ""}, {"word": "bath", "pos": "名", "meaning": "沐浴", "kk": "[bæθ]", "group": "core", "collocation": "take a bath（泡澡）；give + 人/動物 + a bath（幫…洗澡）", "feature": "可數名詞；英式英語也可表「浴缸」。複習：take a shower（淋浴）。", "example_en": "John usually takes a bath in the morning.", "example_zh": "約翰通常在早上洗澡。", "tip": "「幫小狗洗澡」要說 give the dog a bath。", "cloze": {"prompt": "We ___ our puppy a bath twice a month.", "options": ["give", "take", "make", "do"], "answer": "give", "explain": "幫人或動物洗澡用 give + 對象 + a bath；自己洗用 take a bath。"}}, {"word": "uniform", "pos": "名", "meaning": "制服", "kk": "[ˋjunə͵fɔrm]", "group": "core", "collocation": "wear a uniform（穿制服）；in uniform（穿著制服）", "feature": "可數名詞；字首 u 發子音 [j]，所以不定冠詞要用 a，不是 an！", "example_en": "He was asked to wear a uniform to school every day.", "example_zh": "他被要求每天穿制服到學校。", "tip": "超高頻陷阱：a uniform（發 [j]），絕對不是 an uniform！", "cloze": {"prompt": "Students at this school have to wear ___ uniform.", "options": ["a", "an", "the a", "any"], "answer": "a", "explain": "uniform 是子音 [j] 開頭，所以用 a uniform。"}}, {"word": "tail", "pos": "名", "meaning": "尾巴", "kk": "[tel]", "group": "core", "collocation": "a long tail（長尾巴）", "feature": "可數名詞，複數 tails。", "example_en": "The tail of the monkey is so long.", "example_zh": "這隻猴子的尾巴好長。", "tip": ""}, {"word": "bottom", "pos": "名", "meaning": "臀部；底部", "kk": "[ˋbɑtəm]", "group": "core", "collocation": "at the bottom of...（在…底部）", "feature": "可數名詞；反義字 top（頂部）。", "example_en": "Write your name at the bottom of the page.", "example_zh": "把你的名字寫在頁面底部。", "tip": ""}, {"word": "main", "pos": "形", "meaning": "主要的", "kk": "[men]", "group": "core", "collocation": "main gate / main reason / main problem / main idea / main dish", "feature": "形容詞，通常放在名詞前面修飾。", "example_en": "The main reason is to make my English better.", "example_zh": "主要的原因是為了讓我的英文更好。", "tip": ""}, {"word": "belong", "pos": "動", "meaning": "屬於", "kk": "[bɪˋlɔŋ]", "group": "core", "collocation": "belong to + 人（屬於某人）；belong in + 地點（應放在某地）", "feature": "不及物動詞，沒有進行式也沒有被動語態；belongings（複數名詞）指個人物品。", "example_en": "The cellphone doesn't belong to Mary.", "example_zh": "這支手機不是瑪麗的。", "tip": "「屬於某人」用 belong to，「應放某處」用 belong in！", "cloze": {"prompt": "This table belongs ___ the living room, and that book belongs ___ Kevin.", "options": ["in / to", "to / in", "at / to", "on / for"], "answer": "in / to", "explain": "belong in + 地點；belong to + 人。"}}, {"word": "go on", "pos": "片", "meaning": "發生", "kk": "[go ˋɑn]", "group": "core", "collocation": "go on + V-ing（繼續做某事）；Go on!（來吧／鼓勵）", "feature": "表「發生」時意同 happen；後面也可接 about 表「喋喋不休」。", "example_en": "I don't know what was going on here.", "example_zh": "我不知道這裡發生了什麼事。", "tip": "go on 後面接動作要用 V-ing（如 go on working）。", "cloze": {"prompt": "After dinner, Jack went on ___ until eleven.", "options": ["working", "work", "to working", "worked"], "answer": "working", "explain": "go on + V-ing 表「繼續做（同一件事）」。"}}, {"word": "lead", "pos": "動", "meaning": "通往", "kk": "[lid]", "group": "core", "collocation": "lead to + 地點/結果（通往/導致）；lead into（通往…裡面）；lead a... life（過著…生活）", "feature": "不規則動詞：lead – led [lɛd] – led [lɛd]。也可表「領導、帶路」。", "example_en": "Do you know which road leads to the shopping center?", "example_zh": "你知道哪條路通往購物中心嗎？", "tip": "過去式是 led（少一個 a），別寫成 leaded！", "cloze": {"prompt": "Not getting enough sleep can lead ___ serious health problems.", "options": ["to", "at", "for", "of"], "answer": "to", "explain": "lead to 表「導致；通往」。"}}, {"word": "play", "pos": "動", "meaning": "扮演", "kk": "[ple]", "group": "core", "collocation": "play a bad guy（演壞蛋）；play (it) safe（謹慎行事）", "feature": "本課指「扮演角色」；也可接球類/樂器；作名詞為「戲劇」。", "example_en": "My favorite actor plays a bad guy in this movie.", "example_zh": "我最喜歡的男演員在這部電影裡飾演一個壞蛋。", "tip": ""}, {"word": "square", "pos": "形/名", "meaning": "正方形的；正方形", "kk": "[skwɛr]", "group": "core", "collocation": "Times Square（時報廣場）；back to square one（回到原點）", "feature": "可作形容詞與名詞；名詞也有「廣場」的意思。", "example_en": "She baked a square cake.", "example_zh": "她烤了一個正方形的蛋糕。", "tip": ""}, {"word": "string", "pos": "名", "meaning": "串；線", "kk": "[strɪŋ]", "group": "core", "collocation": "a string of pearls（一串珍珠）", "feature": "可作可數名詞（一串/一條線）或不可數物質名詞（細繩）。", "example_en": "She wore a string of pearls around her neck.", "example_zh": "她脖子上戴了一串珍珠項鍊。", "tip": ""}, {"word": "round", "pos": "形", "meaning": "圓形的", "kk": "[raʊnd]", "group": "core", "collocation": "a round of cards（一局牌）；go round（繞著…轉）", "feature": "形容詞「圓形的」；補充名詞「一局/回合」；介系詞「在…周圍」。", "example_en": "The moon looks round and bright tonight.", "example_zh": "今晚的月亮看起來又圓又亮。", "tip": ""}, {"word": "dot", "pos": "名", "meaning": "圓點", "kk": "[dɑt]", "group": "core", "collocation": "on the dot（準時）；be dotted with（佈滿）", "feature": "可數名詞，也指網址中的「點」；動詞為「在…上加點」。", "example_en": "We arrived at eight o'clock on the dot.", "example_zh": "我們在八點整準時抵達。", "tip": "on the dot ＝ 準時（一分不差）。", "cloze": {"prompt": "The train arrived at nine o'clock ___ the dot.", "options": ["on", "in", "at", "to"], "answer": "on", "explain": "on the dot 是固定片語「準時」。"}}, {"word": "pin", "pos": "名", "meaning": "飾針；胸針", "kk": "[pɪn]", "group": "core", "collocation": "safety pin（安全別針）；drawing pin（圖釘）；hear a pin drop（鴉雀無聲）", "feature": "可數名詞；也可作動詞「用針固定（be pinned on）」。", "example_en": "Nancy's mom gave her a beautiful pin.", "example_zh": "南西的媽媽給了她一個美麗的胸針。", "tip": ""}, {"word": "neighbor", "pos": "名", "meaning": "鄰居", "kk": "[ˋnebɚ]", "group": "core", "collocation": "next-door neighbor（隔壁鄰居）", "feature": "可數名詞（也可指鄰國）；gh 不發音；形容詞 neighboring（鄰近的）。", "example_en": "Louis is friendly and polite to his neighbors.", "example_zh": "路易斯對他的鄰居友善又有禮。", "tip": "發音注意：neighbor 裡的 gh 不發音！"}, {"word": "foreigner", "pos": "名", "meaning": "外國人", "kk": "[ˋfɔrənɚ]", "group": "core", "collocation": "speak slowly to foreigners（對外國人說慢一點）", "feature": "由形容詞 foreign + -er 構成；g 不發音，字尾 e 發 [ɪ] 音。", "example_en": "We usually speak more slowly to foreigners.", "example_zh": "我們跟外國人講話時通常說得比較慢。", "tip": "發音注意：foreigner 的 g 不發音！"}, {"word": "hobby", "pos": "名", "meaning": "嗜好", "kk": "[ˋhɑbɪ]", "group": "core", "collocation": "My hobby is + V-ing（我的嗜好是…）", "feature": "可數名詞，去 y 加 ies → hobbies。比較：hobby（長期主動培養）vs. interest（單純有興趣）。", "example_en": "Oscar's hobbies are cooking and reading.", "example_zh": "奧斯卡的嗜好是烹飪和閱讀。", "tip": ""}, {"word": "businessman", "pos": "名", "meaning": "商人", "kk": "[ˋbɪznɪsmən]", "group": "core", "collocation": "a successful businessman（成功的商人）", "feature": "複數為不規則：businessmen；女性為 businesswoman（複數 businesswomen）。", "example_en": "There are a lot of businessmen in the meeting.", "example_zh": "這場會議中有許多商人。", "tip": "發音注意：business 的 u 發 [ɪ] 音，不發 [u]！"}, {"word": "business", "pos": "名", "meaning": "生意；事業", "kk": "[ˋbɪznɪs]", "group": "core", "collocation": "in business（經商）；do business with（和…做生意）；on a business trip（出差）", "feature": "作「買賣/事業」不可數；作「公司」可數。片語：It's not one's business（不關某人的事）。", "example_en": "My mom is on a business trip this week.", "example_zh": "我媽媽這週出差去了。", "tip": "「出差」固定說 on a business trip！", "cloze": {"prompt": "My dad is ___ a business trip in Japan.", "options": ["on", "in", "at", "by"], "answer": "on", "explain": "on a business trip 是固定片語「出差」。"}}, {"word": "shopkeeper", "pos": "名", "meaning": "店主", "kk": "[ˋʃɑp͵kipɚ]", "group": "core", "collocation": "a friendly shopkeeper（友善的店主）", "feature": "複合名詞：shop（店）+ keeper（管理者）。", "example_en": "She is going to play a shopkeeper in the video.", "example_zh": "她將在這支影片中扮演一名店主。", "tip": ""}, {"word": "dictionary", "pos": "名", "meaning": "字典", "kk": "[ˋdɪkʃən͵ɛrɪ]", "group": "core", "collocation": "look up a word in a dictionary（查字典）", "feature": "可數名詞，複數 dictionaries（去 y 加 ies）。", "example_en": "I often use a dictionary to check new words.", "example_zh": "我常用字典查新單字的意思。", "tip": ""}, {"word": "workbook", "pos": "名", "meaning": "作業本", "kk": "[ˋwɜrk͵bʊk]", "group": "core", "collocation": "do the exercises in the workbook（做作業本的練習）", "feature": "可數名詞：work + book。", "example_en": "Open your workbook to page ten.", "example_zh": "把作業本翻到第十頁。", "tip": ""}, {"word": "bow", "pos": "名", "meaning": "蝴蝶結", "kk": "[bo]", "group": "core", "collocation": "bow tie（領結）；take a bow（鞠躬，此時唸 [baʊ]）", "feature": "一字兩音：蝴蝶結唸 [bo]；鞠躬（名詞／動詞）唸 [baʊ]。", "example_en": "Linda always wears a pink bow in her hair.", "example_zh": "琳達總是在頭髮上戴一個粉紅色的蝴蝶結。", "tip": "唸 [bo] 是蝴蝶結；唸 [baʊ] 是鞠躬！"}, {"word": "light", "pos": "形", "meaning": "輕的", "kk": "[laɪt]", "group": "core", "collocation": "light pink（淡粉紅）；turn on the lights（開燈）", "feature": "形容詞可表「輕的」（反義 heavy）或「淺色的」；名詞「燈光」；動詞「點亮」。", "example_en": "This bag is not heavy at all. It's very light.", "example_zh": "這個包包一點都不重，它很輕。", "tip": ""}, {"word": "run", "pos": "動", "meaning": "經營", "kk": "[rʌn]", "group": "core", "collocation": "run a shop / run a business（經營商店／事業）", "feature": "不規則動詞：run – ran – run。本課意思為「經營；管理」。", "example_en": "His parents run a small bakery.", "example_zh": "他的父母經營一間小麵包店。", "tip": ""}, {"word": "exercise", "pos": "名", "meaning": "習題；練習", "kk": "[ˋɛksɚ͵saɪz]", "group": "core", "collocation": "do exercises（做習題）；get more exercise（多運動）", "feature": "「習題」可數（加 s）；「運動」不可數（不加 s）。", "example_en": "The teacher asked us to do five exercises.", "example_zh": "老師要我們做五題習題。", "tip": "會考常考：習題加 s（exercises），運動不加 s（exercise）！", "cloze": {"prompt": "Bob tries to get more ___ to stay healthy.", "options": ["exercise", "exercises", "exercising", "a exercise"], "answer": "exercise", "explain": "表「運動」時 exercise 為不可數名詞，不加 s。"}}, {"word": "born", "pos": "形", "meaning": "出生的", "kk": "[bɔrn]", "group": "core", "collocation": "be born in + 城市/國家/年份；be born on + 日期", "feature": "搭配 be 動詞使用（過去式 was/were born）；也可表「天生的」（a born writer）。", "example_en": "My sister was born in Tainan in 2017.", "example_zh": "我的妹妹於 2017 年出生在臺南。", "tip": "「出生在某天」用 on，年份／城市用 in！", "cloze": {"prompt": "The actor was born ___ January 3, 1992.", "options": ["on", "in", "at", "by"], "answer": "on", "explain": "有明確日期（January 3）要用介系詞 on。"}}, {"word": "be no stranger to", "pos": "片", "meaning": "對…不陌生", "kk": "[bi no ˋstrendʒɚ tʊ]", "group": "core", "collocation": "be no stranger to + 名詞 / V-ing（對…很熟悉）", "feature": "注意這裡的 to 是介系詞，後面如果接動詞要變成 V-ing！", "example_en": "John is no stranger to difficult math problems.", "example_zh": "約翰對困難的數學題並不陌生。", "tip": "必考陷阱：這裡的 to 是介系詞，後面要接名詞或 V-ing！", "cloze": {"prompt": "Helen is no stranger to ___ asked for photos.", "options": ["being", "be", "to be", "been"], "answer": "being", "explain": "be no stranger to 的 to 是介系詞，後面動詞改 V-ing（被動 being asked）。"}}, {"word": "prize", "pos": "名", "meaning": "獎", "kk": "[praɪz]", "group": "core", "collocation": "win first prize（贏得頭獎）；prize money（獎金）；the prize goes to...（獎頒給…）", "feature": "可數名詞，常與 get、win、give 連用。", "example_en": "She won first prize in the contest.", "example_zh": "她在此比賽中得了頭獎。", "tip": ""}, {"word": "topic", "pos": "名", "meaning": "主題", "kk": "[ˋtɑpɪk]", "group": "core", "collocation": "a hot topic（熱門話題）", "feature": "可數名詞，複數 topics。", "example_en": "Today's topic is about saving water.", "example_zh": "今天的主題是節約用水。", "tip": ""}, {"word": "knowledge", "pos": "名", "meaning": "知識", "kk": "[ˋnɑlɪdʒ]", "group": "core", "collocation": "common knowledge（常識）；a great knowledge of...（對…有豐富的知識）", "feature": "不可數名詞；但前面有形容詞時可加 a/an（如 a good knowledge of...）。字首 k 不發音。", "example_en": "He has very little knowledge of computers.", "example_zh": "他對電腦的了解很少。", "tip": "發音注意：knowledge 字首 k 和中間 d 都不發音！"}, {"word": "public", "pos": "名/形", "meaning": "公眾（的）", "kk": "[ˋpʌblɪk]", "group": "core", "collocation": "in public（在公共場合）；public library（公共圖書館）；be open to the public（對大眾開放）", "feature": "the public（民眾）為集合名詞，美式通常接單數動詞（is）。", "example_en": "Ray never talks loudly in public.", "example_zh": "雷從來不在公開場合大聲說話。", "tip": "in public 前面不加 the；open to the public 有加 the！", "cloze": {"prompt": "The new library will be open to ___ next Friday.", "options": ["the public", "a public", "publics", "in public"], "answer": "the public", "explain": "be open to the public 表「對大眾開放」。"}}, {"word": "take over", "pos": "片", "meaning": "接管", "kk": "[ˋtek ˋovɚ]", "group": "core", "collocation": "take over the company / job（接管公司／接手工作）", "feature": "動詞片語，過去式 took over。", "example_en": "Anna will take over the family shop next year.", "example_zh": "安娜明年將接管家裡的店。", "tip": ""}, {"word": "key", "pos": "名/形", "meaning": "關鍵（的）", "kk": "[ki]", "group": "core", "collocation": "the key to + N/V-ing（…的關鍵）；a key member（關鍵成員）", "feature": "作名詞「關鍵」固定搭配介系詞 to；也可表「鑰匙」。", "example_en": "Enough sleep is the key to good health.", "example_zh": "充足的睡眠是健康的關鍵。", "tip": "會考高頻：「…的關鍵」是 the key to，不是 of 或 for！", "cloze": {"prompt": "What do you think is the key ___ success?", "options": ["to", "of", "for", "with"], "answer": "to", "explain": "the key to + 名詞/V-ing 表「…的關鍵」。"}}, {"word": "comic book convention", "pos": "名", "meaning": "漫畫展", "kk": "[ˋkɑmɪk bʊk kənˋvɛnʃən]", "group": "core", "collocation": "= comic con（簡稱動漫展）", "feature": "名詞片語，指漫畫或動漫展覽活動。", "example_en": "We met many cosplayers at the comic book convention.", "example_zh": "我們在漫畫展遇見許多角色扮演者。", "tip": ""}, {"word": "booth", "pos": "名", "meaning": "攤位", "kk": "[buθ]", "group": "recognition", "collocation": "at the booth（在攤位旁）", "feature": "認識字彙（可數名詞）。", "example_en": "There is a long line in front of that booth.", "example_zh": "那個攤位前面排了好長的隊。", "tip": ""}, {"word": "character", "pos": "名", "meaning": "角色", "kk": "[ˋkærɪktɚ]", "group": "recognition", "collocation": "main character（主角）；favorite character（最愛角色）", "feature": "認識字彙（可數名詞）。ch 發 [k] 音。", "example_en": "Who is your favorite character in the movie?", "example_zh": "電影裡你最喜歡哪個角色？", "tip": ""}, {"word": "hug", "pos": "名/動", "meaning": "擁抱", "kk": "[hʌg]", "group": "recognition", "collocation": "give sb. a hug（給某人一個擁抱）", "feature": "認識字彙；過去式與現在分詞重複 g：hugged / hugging。", "example_en": "She gave her mom a big hug.", "example_zh": "她給了媽媽一個大擁抱。", "tip": ""}, {"word": "describe", "pos": "動", "meaning": "描述", "kk": "[dɪˋskraɪb]", "group": "recognition", "collocation": "describe A to B（向 B 描述 A）", "feature": "認識字彙（及物動詞）。", "example_en": "Can you describe what the man looked like?", "example_zh": "你能描述那個男人長什麼樣子嗎？", "tip": ""}, {"word": "noun", "pos": "名", "meaning": "名詞", "kk": "[naʊn]", "group": "recognition", "collocation": "a countable noun（可數名詞）", "feature": "認識字彙（文法術語，可數名詞）。", "example_en": "\"Apple\" is a noun.", "example_zh": "「Apple」是一個名詞。", "tip": ""}, {"word": "pearl", "pos": "名", "meaning": "珍珠", "kk": "[pɜrl]", "group": "recognition", "collocation": "pearl milk tea（珍珠奶茶）", "feature": "認識字彙（可數名詞）。", "example_en": "Taiwan is famous for pearl milk tea.", "example_zh": "臺灣以珍珠奶茶聞名。", "tip": ""}, {"word": "cosplayer", "pos": "名", "meaning": "角色扮演者", "kk": "[ˋkɑz͵pleɚ]", "group": "recognition", "collocation": "meet a cosplayer（遇見角色扮演者）", "feature": "認識字彙（由 costume + player 演變）。", "example_en": "The cosplayer took photos with the fans.", "example_zh": "這位角色扮演者和粉絲拍了照。", "tip": ""}, {"word": "meaning", "pos": "名", "meaning": "意思", "kk": "[ˋminɪŋ]", "group": "recognition", "collocation": "the meaning of the word（這個字的意思）", "feature": "認識字彙（mean + -ing）。", "example_en": "What is the meaning of this new word?", "example_zh": "這個新單字是什麼意思？", "tip": ""}, {"word": "anime", "pos": "名", "meaning": "（日本的）動畫片", "kk": "[ˋænəme]", "group": "recognition", "collocation": "watch anime（看動漫）", "feature": "認識字彙（通常作不可數名詞）。", "example_en": "My brother loves watching Japanese anime.", "example_zh": "我弟弟很喜歡看日本動畫片。", "tip": ""}, {"word": "artist", "pos": "名", "meaning": "藝術家", "kk": "[ˋɑrtɪst]", "group": "recognition", "collocation": "a comic artist（漫畫家）", "feature": "認識字彙（art + -ist）。", "example_en": "Her dream is to become a comic artist.", "example_zh": "她的夢想是成為一名漫畫家。", "tip": ""}, {"word": "college", "pos": "名", "meaning": "大學", "kk": "[ˋkɑlɪdʒ]", "group": "recognition", "collocation": "go to college（上大學）", "feature": "認識字彙；「上大學」固定用 go to college，不加 the。", "example_en": "My cousin will go to college next year.", "example_zh": "我的表哥明年要上大學了。", "tip": ""}];
+const GAS_URL = "https://script.google.com/macros/s/AKfycbw0qXUxgWR395h_0J6r292JICn7JbuMNok8Nfac5X3FkLGZXebbT-sQVeKryn2F1E9p/exec";
+const GAS_TOKEN = "lj2026";
+const CHAPTER_ID = "Ch5";
+const QUIZ_TYPE = "單字測驗";
+
+const PLAYER_KEY = "lj_en_last_player";
+const LOCKED_KEY = "lj_en_device_locked";
+const CUSTOM_HERO_KEY = "lj_en_custom_heroes";
+const LB_KEY = "lj_en_ch5_vocab_lb_v1";
+const ATTEMPT_KEY = "lj_en_ch5_vocab_attempts";
+
+const DEFAULT_HEROES = ["🗡️ 林克", "👑 薩爾達", "🌿 呀哈哈", "🐗 加儂"];
+
+function isLocked() {
+  try { return localStorage.getItem(LOCKED_KEY) === "1"; } catch (e) { return false; }
+}
+function getCustomHeroes() {
+  try { return JSON.parse(localStorage.getItem(CUSTOM_HERO_KEY) || "[]") || []; } catch (e) { return []; }
+}
+function getAllHeroes() {
+  return [...new Set([...DEFAULT_HEROES, ...getCustomHeroes()])];
+}
+
+let currentHero = localStorage.getItem(PLAYER_KEY) || DEFAULT_HEROES[0];
+let quizMode = "en2zh";
+let qCountOpt = "20";
+let timeLimit = 5;
+
+function applyHeroTheme(name) {
+  const h = name.includes("薩爾達") ? "zelda" : name.includes("呀哈哈") ? "korok" : name.includes("加儂") ? "ganon" : "link";
+  document.body.setAttribute("data-hero", h);
+  const startBtn = document.getElementById("startBtn");
+  startBtn.textContent = `以「${name}」開始測驗`;
+  const topBadge = document.getElementById("topHeroBadge");
+  topBadge.textContent = `🎮 ${name}`;
+  topBadge.classList.remove("hidden");
+}
+
+// Web Audio synth per hero
+let audioCtx = null;
+function playSfx(type) {
+  if (!document.getElementById("sfxChk").checked) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const now = audioCtx.currentTime;
+    const wave = currentHero.includes("薩爾達") ? "sine" : currentHero.includes("呀哈哈") ? "triangle" : currentHero.includes("加儂") ? "sawtooth" : "square";
+    const base = currentHero.includes("加儂") ? 196 : currentHero.includes("薩爾達") ? 523 : currentHero.includes("呀哈哈") ? 659 : 440;
+    const seq = type === "ok" ? [base, base * 1.25] : type === "wrong" ? [base * 0.75, base * 0.6] : type === "record" ? [base, base * 1.25, base * 1.5, base * 2] : [base];
+    seq.forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = wave;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.06, now + i * 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.14);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + i * 0.08);
+      osc.stop(now + i * 0.08 + 0.15);
+    });
+  } catch (e) {}
+}
+
+function renderHeroes() {
+  const locked = isLocked();
+  const row = document.getElementById("heroRow");
+  row.innerHTML = "";
+  getAllHeroes().forEach(h => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `chip ${currentHero === h ? "active" : ""}`;
+    b.textContent = h;
+    if (locked && currentHero !== h) b.disabled = true;
+    b.addEventListener("click", () => {
+      if (locked && currentHero !== h) return;
+      currentHero = h;
+      try { localStorage.setItem(PLAYER_KEY, h); } catch (e) {}
+      applyHeroTheme(h);
+      playSfx("pick");
+      renderHeroes();
+    });
+    row.appendChild(b);
+  });
+  document.getElementById("customHeroRow").classList.toggle("hidden", locked);
+  applyHeroTheme(currentHero);
+}
+
+document.getElementById("addHeroBtn").addEventListener("click", () => {
+  const inp = document.getElementById("customHeroInput");
+  const val = inp.value.trim();
+  if (!val) return;
+  const list = getCustomHeroes();
+  if (!list.includes(val)) {
+    list.push(val);
+    try { localStorage.setItem(CUSTOM_HERO_KEY, JSON.stringify(list)); } catch (e) {}
+  }
+  currentHero = val;
+  try { localStorage.setItem(PLAYER_KEY, val); } catch (e) {}
+  inp.value = "";
+  renderHeroes();
+  playSfx("pick");
+});
+
+document.querySelectorAll("#modeRow .chip").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#modeRow .chip").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  quizMode = b.dataset.mode;
+  renderLeaderboard("startLb");
+}));
+document.querySelectorAll("#countRow .chip").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#countRow .chip").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  qCountOpt = b.dataset.count;
+  renderLeaderboard("startLb");
+}));
+document.querySelectorAll("#timeRow .chip").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#timeRow .chip").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  timeLimit = Number(b.dataset.time);
+  renderLeaderboard("startLb");
+}));
+
+function modeLabel(m) {
+  return m === "en2zh" ? "英→中" : m === "zh2en" ? "中→英" : m === "listen" ? "聽音選中" : "混合";
+}
+function bucketKey() {
+  const c = qCountOpt === "all" ? VOCAB.length : Number(qCountOpt);
+  const t = timeLimit === 0 ? "不限時" : `${timeLimit}.0秒`;
+  return `${c}題｜${t}｜${modeLabel(quizMode)}`;
+}
+function getLb() {
+  try { return JSON.parse(localStorage.getItem(LB_KEY) || "{}") || {}; } catch (e) { return {}; }
+}
+function renderLeaderboard(elId) {
+  const box = document.getElementById(elId);
+  const key = bucketKey();
+  const list = (getLb()[key] || []).slice(0, 5);
+  if (!list.length) {
+    box.innerHTML = `<div style="font-size:0.82rem; font-weight:800; color:#334155;">🏆 本機榜（${key}）</div><div style="font-size:0.8rem; color:#64748b; margin-top:4px;">尚無紀錄，快來當第一位！</div>`;
+    return;
+  }
+  box.innerHTML = `<div style="font-size:0.82rem; font-weight:800; color:#334155; margin-bottom:4px;">🏆 本機榜（${key}）</div>` +
+    list.map((r, i) => `<div class="lb-row"><span>${i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : "#" + (i+1)} ${r.player}</span><span><strong>${r.pct}%</strong> / ${r.avgSec.toFixed(2)}s</span></div>`).join("");
+}
+
+// Speech helper (mobile-safe)
+function pickEnUsVoice() {
+  const synth = window.speechSynthesis;
+  if (!synth) return null;
+  const voices = synth.getVoices() || [];
+  return voices.find(v => v.lang === "en-US")
+    || voices.find(v => (v.lang || "").toLowerCase().startsWith("en-us"))
+    || voices.find(v => (v.lang || "").toLowerCase().startsWith("en"))
+    || null;
+}
+function speakWord(text, rate, onDone) {
+  const synth = window.speechSynthesis;
+  if (!synth) { if (onDone) onDone(); return; }
+  let called = false;
+  const finish = () => { if (!called) { called = true; if (onDone) onDone(); } };
+  try {
+    if (synth.speaking || synth.pending) synth.cancel();
+    if (synth.resume) synth.resume();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US";
+    u.rate = rate;
+    const v = pickEnUsVoice();
+    if (v) u.voice = v;
+    u.onend = finish;
+    u.onerror = finish;
+    synth.speak(u);
+    setTimeout(finish, 2600);
+  } catch (e) {
+    finish();
+  }
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+let pool = [];
+let questions = [];
+let qIdx = 0;
+let answers = [];
+let timerId = null;
+let qStartMs = 0;
+let answered = false;
+
+function buildQuestions(items) {
+  const fullPool = document.getElementById("includeRecChk").checked
+    ? VOCAB
+    : VOCAB.filter(v => v.group !== "recognition");
+
+  return shuffle(items).map(target => {
+    const m = quizMode === "mix"
+      ? ["en2zh", "zh2en", "listen"][Math.floor(Math.random() * 3)]
+      : quizMode;
+    // Dynamic distractors: prefer same POS
+    const samePos = fullPool.filter(x => x.word !== target.word && x.pos === target.pos);
+    const others = fullPool.filter(x => x.word !== target.word && x.pos !== target.pos);
+    const distractors = [...shuffle(samePos), ...shuffle(others)].slice(0, 3);
+    const opts = shuffle([target, ...distractors]);
+    return { target, mode: m, opts };
+  });
+}
+
+function startQuiz(customItems) {
+  const base = document.getElementById("includeRecChk").checked
+    ? VOCAB
+    : VOCAB.filter(v => v.group !== "recognition");
+  let chosen;
+  if (customItems && customItems.length) {
+    chosen = customItems;
+  } else {
+    const n = qCountOpt === "all" ? base.length : Math.min(Number(qCountOpt), base.length);
+    chosen = shuffle(base).slice(0, n);
+  }
+  questions = buildQuestions(chosen);
+  qIdx = 0;
+  answers = [];
+  document.getElementById("startView").classList.add("hidden");
+  document.getElementById("resultView").classList.add("hidden");
+  document.getElementById("quizView").classList.remove("hidden");
+  showQuestion();
+}
+
+function clearTimer() {
+  if (timerId) { clearInterval(timerId); timerId = null; }
+}
+
+function startCountdown() {
+  clearTimer();
+  qStartMs = performance.now();
+  const fill = document.getElementById("timerFill");
+  const txt = document.getElementById("qTimerText");
+  if (timeLimit === 0) {
+    fill.style.transform = "scaleX(1)";
+    fill.classList.remove("danger");
+    txt.textContent = "不限時";
+    return;
+  }
+  timerId = setInterval(() => {
+    if (answered) { clearTimer(); return; }
+    const elapsed = (performance.now() - qStartMs) / 1000;
+    const rem = Math.max(0, timeLimit - elapsed);
+    fill.style.transform = `scaleX(${rem / timeLimit})`;
+    fill.classList.toggle("danger", rem <= 1.5);
+    txt.textContent = rem.toFixed(1) + "s";
+    if (rem <= 0) {
+      clearTimer();
+      handleAnswer(null, true);
+    }
+  }, 50);
+}
+
+function showQuestion() {
+  answered = false;
+  clearTimer();
+  const q = questions[qIdx];
+  const t = q.target;
+  document.getElementById("qCounter").textContent = `第 ${qIdx + 1} / ${questions.length} 題`;
+  document.getElementById("qModeBadge").textContent = modeLabel(q.mode);
+  document.getElementById("keyTag").classList.toggle("show", Boolean(t.tip));
+
+  const pw = document.getElementById("promptWord");
+  const pp = document.getElementById("promptPos");
+  if (q.mode === "zh2en") {
+    pw.className = "prompt-word zh";
+    pw.textContent = t.meaning;
+    pp.textContent = `詞性：${t.pos}`;
+  } else if (q.mode === "listen") {
+    pw.className = "prompt-word";
+    pw.textContent = "🔊 聽音辨字";
+    pp.textContent = "點擊重聽或慢速";
+  } else {
+    pw.className = "prompt-word";
+    pw.textContent = t.word;
+    pp.textContent = t.pos;
+  }
+
+  const grid = document.getElementById("optsGrid");
+  grid.innerHTML = "";
+  const letters = ["A", "B", "C", "D"];
+  q.opts.forEach((o, i) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "opt-btn";
+    const label = q.mode === "zh2en" ? o.word : o.meaning;
+    btn.innerHTML = `<span class="opt-letter">${letters[i]}</span><span>${label}</span>`;
+    btn.addEventListener("click", () => handleAnswer(o, false));
+    grid.appendChild(btn);
+  });
+
+  document.getElementById("fbBar").textContent = "";
+  document.getElementById("fbBar").className = "fb-bar";
+  document.getElementById("timerFill").style.transform = "scaleX(1)";
+  document.getElementById("timerFill").classList.remove("danger");
+  document.getElementById("qTimerText").textContent = timeLimit === 0 ? "不限時" : `${timeLimit}.0s`;
+
+  const shouldSpeak = document.getElementById("autoSpeakChk").checked || q.mode === "listen";
+  if (shouldSpeak && q.mode !== "zh2en") {
+    speakWord(t.word, 1.0, () => { if (!answered) startCountdown(); });
+  } else {
+    startCountdown();
+  }
+}
+
+function handleAnswer(chosen, timedOut) {
+  if (answered) return;
+  answered = true;
+  clearTimer();
+  const q = questions[qIdx];
+  const elapsed = qStartMs ? Math.max(0.1, (performance.now() - qStartMs) / 1000) : (timeLimit || 0);
+  const ok = !timedOut && chosen && chosen.word === q.target.word;
+  answers.push({ target: q.target, ok, timedOut, sec: elapsed });
+
+  const btns = document.querySelectorAll("#optsGrid .opt-btn");
+  btns.forEach((b, i) => {
+    b.disabled = true;
+    if (q.opts[i].word === q.target.word) b.classList.add("correct");
+    else if (chosen && q.opts[i].word === chosen.word) b.classList.add("wrong");
+  });
+
+  const fb = document.getElementById("fbBar");
+  if (ok) {
+    playSfx("ok");
+    fb.className = "fb-bar ok";
+    fb.textContent = `✅ 正確！（${elapsed.toFixed(2)} 秒）`;
+  } else {
+    playSfx("wrong");
+    fb.className = "fb-bar err";
+    fb.textContent = timedOut ? `⏰ 逾時！正解：${q.target.word}＝${q.target.meaning}` : `❌ 正解：${q.target.word}＝${q.target.meaning}`;
+  }
+
+  setTimeout(() => {
+    qIdx++;
+    if (qIdx < questions.length) showQuestion();
+    else finishQuiz();
+  }, 780);
+}
+
+document.getElementById("replayBtn").addEventListener("click", () => {
+  const q = questions[qIdx];
+  if (q) speakWord(q.target.word, 1.0);
+});
+document.getElementById("slowBtn").addEventListener("click", () => {
+  const q = questions[qIdx];
+  if (q) speakWord(q.target.word, 0.75);
+});
+
+function finishQuiz() {
+  document.getElementById("quizView").classList.add("hidden");
+  document.getElementById("resultView").classList.remove("hidden");
+
+  const total = answers.length;
+  const correct = answers.filter(a => a.ok).length;
+  const pct = Math.round((correct / total) * 100);
+  const avgSec = Number((answers.reduce((s, a) => s + a.sec, 0) / total).toFixed(2));
+  const okSecs = answers.filter(a => a.ok).map(a => a.sec);
+  const fastSec = okSecs.length ? Number(Math.min(...okSecs).toFixed(2)) : null;
+  const wrongs = answers.filter(a => !a.ok).map(a => a.target);
+
+  const title = avgSec <= 1.8 && pct >= 90 ? "⚡ 閃電單字王！" : pct >= 90 ? "🏆 超穩定大師！" : pct >= 75 ? "👍 穩健達標！" : "💪 再練一次會更強！";
+  document.getElementById("resTitle").textContent = title;
+  document.getElementById("resSub").textContent = `${currentHero}｜${correct} / ${total} 題｜${bucketKey()}`;
+  document.getElementById("resPct").textContent = `${pct}%`;
+  document.getElementById("resAvg").textContent = `${avgSec.toFixed(2)}s`;
+  document.getElementById("resFast").textContent = fastSec !== null ? `${fastSec.toFixed(2)}s` : "—";
+
+  const wBox = document.getElementById("wrongBox");
+  const wList = document.getElementById("wrongList");
+  const rwBtn = document.getElementById("retryWrongBtn");
+  if (wrongs.length) {
+    wBox.classList.remove("hidden");
+    rwBtn.classList.remove("hidden");
+    wList.innerHTML = wrongs.map(w => `<div class="wrong-item"><strong>${w.word} (${w.pos})</strong><span>${w.meaning}</span></div>`).join("");
+    rwBtn.onclick = () => startQuiz(wrongs);
+  } else {
+    wBox.classList.add("hidden");
+    rwBtn.classList.add("hidden");
+  }
+
+  // Save local LB (only full sessions)
+  const key = bucketKey();
+  const lb = getLb();
+  const prevTop = (lb[key] && lb[key][0]) ? lb[key][0] : null;
+  const isNewRecord = !prevTop || pct > prevTop.pct || (pct === prevTop.pct && avgSec < prevTop.avgSec);
+  if (total === (qCountOpt === "all" ? VOCAB.length : Number(qCountOpt))) {
+    lb[key] = lb[key] || [];
+    lb[key].push({ player: currentHero, pct, avgSec });
+    lb[key].sort((a, b) => (b.pct - a.pct) || (a.avgSec - b.avgSec));
+    lb[key] = lb[key].slice(0, 10);
+    try { localStorage.setItem(LB_KEY, JSON.stringify(lb)); } catch (e) {}
+    if (isNewRecord) playSfx("record");
+  }
+  renderLeaderboard("resLb");
+
+  // Track attempt number (首戰 vs 重測)
+  let attempts = 0;
+  try {
+    attempts = Number(localStorage.getItem(ATTEMPT_KEY) || "0") + 1;
+    localStorage.setItem(ATTEMPT_KEY, String(attempts));
+  } catch (e) { attempts = 1; }
+  const note = attempts === 1 ? "首戰" : `第${attempts}次`;
+
+  // Cloud POST
+  const cn = document.getElementById("cloudNote");
+  if (GAS_URL) {
+    cn.textContent = "正在同步成績至 Google 試算表…";
+    fetch(GAS_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        token: GAS_TOKEN,
+        chapter: CHAPTER_ID,
+        quizType: QUIZ_TYPE,
+        player: currentHero,
+        correct,
+        total,
+        pct,
+        avgSec,
+        fastestSec: fastSec,
+        timeMode: bucketKey(),
+        wrongItems: wrongs.map(w => w.word),
+        note
+      })
+    }).then(() => {
+      cn.textContent = `✅ 已同步雲端（${note}）`;
+    }).catch(() => {
+      cn.textContent = "⚠️ 離線中，成績已保存於本機";
+    });
+  }
+}
+
+document.getElementById("startBtn").addEventListener("click", () => startQuiz());
+document.getElementById("restartBtn").addEventListener("click", () => {
+  document.getElementById("resultView").classList.add("hidden");
+  document.getElementById("startView").classList.remove("hidden");
+  renderLeaderboard("startLb");
+});
+
+renderHeroes();
+renderLeaderboard("startLb");
+</script>
+</body>
+</html>
